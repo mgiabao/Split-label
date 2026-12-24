@@ -41,13 +41,21 @@
         <h2>1. Chọn tem PDF</h2>
         <label class="drop" id="drop" for="pdfFile"><strong>Kéo PDF vào đây hoặc bấm để chọn</strong><span>Mẫu tem Oracle BI Publisher, khổ A5</span><input id="pdfFile" type="file" accept="application/pdf" hidden /></label>
         <div class="file-chip" id="fileChip">✓ <span id="fileName"></span></div>
+        <label class="keep-lot" for="keepSupLot"><input id="keepSupLot" type="checkbox" checked />Giữ nguyên số lô nhà cung cấp trong PDF</label>
+        <div class="lot-field" id="supLotField" hidden><label for="supLotNumber">Số lô nhà cung cấp mới</label><input id="supLotNumber" type="text" maxlength="40" placeholder="Ví dụ: 200626C030" /></div>
         <label class="keep-lot" for="keepLot"><input id="keepLot" type="checkbox" checked />Giữ nguyên số lô trong PDF</label>
         <div class="lot-field" id="lotField" hidden><label for="lotNumber">Số lô mới</label><input id="lotNumber" type="text" maxlength="40" placeholder="Ví dụ: Q13368771/03" /></div>
+        <label class="keep-lot" for="keepMfg"><input id="keepMfg" type="checkbox" checked />Giữ nguyên ngày sản xuất trong PDF</label>
+        <div class="lot-field" id="mfgField" hidden><label for="mfgDate">Ngày sản xuất mới</label><input id="mfgDate" type="date" /></div>
         <label class="keep-lot" for="keepExpiry"><input id="keepExpiry" type="checkbox" checked />Giữ nguyên ngày hết hạn trong PDF</label>
         <div class="expiry-field" id="expiryField" hidden><label for="expiryDate">Ngày hết hạn mới</label><input id="expiryDate" type="date" /></div>
-        <label for="cartons">Số thùng</label><input id="cartons" type="number" min="1" step="1" placeholder="Ví dụ: 1" />
-        <label for="weight">Trọng lượng (KG)</label><input id="weight" type="number" min="0.001" step="0.001" placeholder="Ví dụ: 80" />
-        <div class="preview"><h3>Tem sau khi chỉnh</h3><div><span>Số lô</span><strong id="lotPreview">—</strong></div><div><span>Ngày hết hạn</span><strong id="expiryPreview">Giữ nguyên</strong></div><div><span>Trọng lượng</span><strong id="weightPreview">— KG</strong></div><div><span>Số thùng</span><strong id="cartonPreview">—</strong></div><div><span>Đơn vị bao bì</span><strong>Giữ nguyên trong PDF</strong></div></div>
+        <label class="keep-lot" for="keepLp"><input id="keepLp" type="checkbox" checked />Giữ nguyên LP (License plate) trong PDF</label>
+        <div class="lot-field" id="lpField" hidden><label for="lpNumber">LP mới</label><input id="lpNumber" type="text" maxlength="40" placeholder="Ví dụ: 06656998" /></div>
+        <label class="keep-lot" for="keepCartons"><input id="keepCartons" type="checkbox" checked />Giữ nguyên số thùng trong PDF</label>
+        <div class="lot-field" id="cartonsField" hidden><label for="cartons">Số thùng mới</label><input id="cartons" type="number" min="1" step="1" placeholder="Ví dụ: 1" /></div>
+        <label class="keep-lot" for="keepWeight"><input id="keepWeight" type="checkbox" checked />Giữ nguyên trọng lượng trong PDF</label>
+        <div class="lot-field" id="weightField" hidden><label for="weight">Trọng lượng mới (KG)</label><input id="weight" type="number" min="0.001" step="0.001" placeholder="Ví dụ: 80" /></div>
+        <div class="preview"><h3>Tem sau khi chỉnh</h3><div><span>Số lô</span><strong id="lotPreview">—</strong></div><div><span>Số lô nhà cung cấp</span><strong id="supLotPreview">Giữ nguyên</strong></div><div><span>Ngày sản xuất</span><strong id="mfgPreview">Giữ nguyên</strong></div><div><span>Ngày hết hạn</span><strong id="expiryPreview">Giữ nguyên</strong></div><div><span>LP</span><strong id="lpPreview">Giữ nguyên</strong></div><div><span>Trọng lượng</span><strong id="weightPreview">— KG</strong></div><div><span>Số thùng</span><strong id="cartonPreview">—</strong></div><div><span>Đơn vị bao bì</span><strong>Giữ nguyên trong PDF</strong></div></div>
         <button id="generate" disabled>Tải PDF đã chỉnh</button>
         <div id="status" class="status"></div><p class="note">Nothing.</p>
       </div>
@@ -56,9 +64,10 @@
   </main>
   <script>
     const $ = id => document.getElementById(id);
-    const fileInput=$('pdfFile'), drop=$('drop'), keepLot=$('keepLot'), lotField=$('lotField'), lotNumber=$('lotNumber'), keepExpiry=$('keepExpiry'), expiryField=$('expiryField'), expiryDate=$('expiryDate'), cartons=$('cartons'), weight=$('weight'), button=$('generate'), status=$('status');
+    const fileInput=$('pdfFile'), drop=$('drop'), keepLot=$('keepLot'), lotField=$('lotField'), lotNumber=$('lotNumber'), keepExpiry=$('keepExpiry'), expiryField=$('expiryField'), expiryDate=$('expiryDate'), keepMfg=$('keepMfg'), mfgField=$('mfgField'), mfgDate=$('mfgDate'), keepSupLot=$('keepSupLot'), supLotField=$('supLotField'), supLotNumber=$('supLotNumber'), keepCartons=$('keepCartons'), cartonsField=$('cartonsField'), keepWeight=$('keepWeight'), weightField=$('weightField'), keepLp=$('keepLp'), lpField=$('lpField'), lpNumber=$('lpNumber'), cartons=$('cartons'), weight=$('weight'), button=$('generate'), status=$('status');
     let selectedFile=null;
-    const kgText = value => Number(value).toLocaleString('en-US',{minimumFractionDigits:3,maximumFractionDigits:3}).replaceAll(',','.') + ' KG';
+    const fmtKg = value => Number(value).toFixed(3);
+    const kgText = value => fmtKg(value) + ' KG';
     function formatExpiry(value) {
       if (!value) return '';
       const [year, month, day] = value.split('-');
@@ -69,19 +78,28 @@
       const cartonValue=Number(cartons.value);
       lotField.hidden=keepLot.checked;
       expiryField.hidden=keepExpiry.checked;
+      lpField.hidden=keepLp.checked;
+      cartonsField.hidden=keepCartons.checked;
+      mfgField.hidden=keepMfg.checked;
+      supLotField.hidden=keepSupLot.checked;
+      weightField.hidden=keepWeight.checked;
+      const lp=lpNumber.value.trim().toUpperCase();
       const expiryReady=keepExpiry.checked || Boolean(expiryDate.value);
-      const ready=selectedFile && (keepLot.checked || lot) && expiryReady && Number.isInteger(cartonValue) && cartonValue>0 && weight.value>0;
+      const ready=selectedFile && (keepLot.checked || lot) && expiryReady && (keepLp.checked || lp) && (keepMfg.checked || mfgDate.value) && (keepSupLot.checked || supLotNumber.value.trim()) && (keepCartons.checked || (Number.isInteger(cartonValue) && cartonValue>0)) && (keepWeight.checked || weight.value>0);
       button.disabled=!ready;
       $('lotPreview').textContent=keepLot.checked?'Giữ nguyên':(lot||'—');
       $('expiryPreview').textContent=keepExpiry.checked?'Giữ nguyên':(formatExpiry(expiryDate.value)||'—');
-      $('weightPreview').textContent=weight.value>0?kgText(weight.value):'— KG';
-      $('cartonPreview').textContent=cartonValue>0?cartonValue:'—';
+      $('mfgPreview').textContent=keepMfg.checked?'Giữ nguyên':(formatExpiry(mfgDate.value)||'—');
+      $('supLotPreview').textContent=keepSupLot.checked?'Giữ nguyên':(supLotNumber.value.trim()||'—');
+      $('lpPreview').textContent=keepLp.checked?'Giữ nguyên':(lp||'—');
+      $('weightPreview').textContent=keepWeight.checked?'Giữ nguyên':(weight.value>0?kgText(weight.value):'— KG');
+      $('cartonPreview').textContent=keepCartons.checked?'Giữ nguyên':(cartonValue>0?cartonValue:'—');
     }
     async function renderPreview(file) { try { if(!window.pdfjsLib) throw new Error('Không tải được bộ xem PDF.'); pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise; const page=await doc.getPage(1); const viewport=page.getViewport({scale:1.55}); const canvas=$('pdfPreview'), context=canvas.getContext('2d'); canvas.width=Math.ceil(viewport.width); canvas.height=Math.ceil(viewport.height); await page.render({canvasContext:context,viewport}).promise; canvas.hidden=false; $('previewEmpty').hidden=true; $('previewHint').textContent=`Đang xem: ${file.name} (trang 1 / ${doc.numPages})`; } catch(err) { console.error(err); $('previewHint').textContent='Không thể hiển thị preview, nhưng bạn vẫn có thể xử lý file.'; show('Không hiển thị được preview PDF. Hãy thử tải lại trang rồi chọn file lại.','err'); } }
     function choose(file) { if(!file) return; if(file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return show('Vui lòng chọn file PDF.','err'); selectedFile=file; $('pdfPreview').hidden=true; $('previewEmpty').hidden=false; $('previewHint').textContent='Đang tạo ảnh xem trước…'; renderPreview(file); $('fileName').textContent=file.name; $('fileChip').classList.add('show'); refresh(); }
     fileInput.addEventListener('change', e=>choose(e.target.files[0]));
     ['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('dragover')})); ['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('dragover')})); drop.addEventListener('drop',e=>choose(e.dataTransfer.files[0]));
-    [lotNumber,cartons,weight,expiryDate].forEach(el=>el.addEventListener('input',refresh)); keepLot.addEventListener('change',refresh); keepExpiry.addEventListener('change',refresh);
+    [lotNumber,cartons,weight,expiryDate,lpNumber,mfgDate,supLotNumber].forEach(el=>el.addEventListener('input',refresh)); keepLot.addEventListener('change',refresh); keepExpiry.addEventListener('change',refresh); keepLp.addEventListener('change',refresh); keepCartons.addEventListener('change',refresh); keepMfg.addEventListener('change',refresh); keepSupLot.addEventListener('change',refresh); keepWeight.addEventListener('change',refresh);
     function show(message,kind){ status.textContent=message;status.className='status show '+kind; }
     async function getPackageUnits(pdfBytes, pageCount) {
       if (!window.pdfjsLib) return Array(pageCount).fill('');
@@ -102,29 +120,190 @@
       await previewPdf.destroy();
       return units;
     }
+    // LP-CORE-START
+    // Bảng mã Code 39 (n = hẹp, w = rộng; thứ tự: vạch, khoảng, vạch, ...)
+    const CODE39={'0':'nnnwwnwnn','1':'wnnwnnnnw','2':'nnwwnnnnw','3':'wnwwnnnnn','4':'nnnwwnnnw','5':'wnnwwnnnn','6':'nnwwwnnnn','7':'nnnwnnwnw','8':'wnnwnnwnn','9':'nnwwnnwnn','A':'wnnnnwnnw','B':'nnwnnwnnw','C':'wnwnnwnnn','D':'nnnnwwnnw','E':'wnnnwwnnn','F':'nnwnwwnnn','G':'nnnnnwwnw','H':'wnnnnwwnn','I':'nnwnnwwnn','J':'nnnnwwwnn','K':'wnnnnnnww','L':'nnwnnnnww','M':'wnwnnnnwn','N':'nnnnwnnww','O':'wnnnwnnwn','P':'nnwnwnnwn','Q':'nnnnnnwww','R':'wnnnnnwwn','S':'nnwnnnwwn','T':'nnnnwnwwn','U':'wwnnnnnnw','V':'nwwnnnnnw','W':'wwwnnnnnn','X':'nwnnwnnnw','Y':'wwnnwnnnn','Z':'nwwnwnnnn','-':'nwnnnnwnw','.':'wwnnnnwnn','*':'nwnnwnwnn','$':'nwnwnwnnn','/':'nwnwnnnwn','+':'nwnnnwnwn','%':'nnnwnwnwn'};
+    const LP_VALID=/^[0-9A-Z.\-$\/+%]+$/;
+    // Đọc từng trang: giá trị LP (chữ lớn), mã vạch Code 39 "*LP*" và dòng chữ LP dưới mã vạch.
+    async function getLpInfo(pdfBytes, pageCount) {
+      if (!window.pdfjsLib) return Array(pageCount).fill(null);
+      const lpPdf=await pdfjsLib.getDocument({data:pdfBytes.slice(0)}).promise;
+      const infos=[];
+      for(let index=1;index<=pageCount;index++) {
+        const content=await (await lpPdf.getPage(index)).getTextContent();
+        const items=content.items.filter(i=>i.str && i.str.trim()!=='' && i.transform);
+        const X=i=>i.transform[4], Y=i=>i.transform[5], SZ=i=>Math.abs(i.transform[3])||i.height||10;
+        const label=items.find(i=>/^\s*(LP|L\.P\.?|License\s*Plate)\s*(:|$)/i.test(i.str));
+        if(!label){ infos.push(null); continue; }
+        const y=Y(label), lx=X(label), labelSize=SZ(label);
+        const line=items.filter(i=>Math.abs(Y(i)-y)<3 && X(i)>=lx-0.5).sort((a,b)=>X(a)-X(b));
+        let start=null, end=null, size=labelSize, bold=false, text='';
+        const m=label.str.match(/:\s*(.*)$/);
+        if(m && m[1]) {
+          const ratio=(label.str.length-m[1].length)/label.str.length;
+          start=lx+label.width*ratio; end=lx+label.width; text=m[1].trim();
+        } else {
+          let prevEnd=lx+label.width;
+          for(let k=line.indexOf(label)+1;k<line.length;k++){
+            const it=line[k], ix=X(it);
+            if(ix-prevEnd>labelSize*3) break;                 // sang cột khác thì dừng
+            if(start!==null && ix<prevEnd-1) break;           // chữ đè lên nhau (file đã sửa trước đó) thì chỉ lấy lớp đầu
+            let str=it.str;
+            if(start===null){
+              if(str.trim()===':'){ prevEnd=ix+it.width; continue; }
+              if(/^\s*:/.test(str)){ str=str.replace(/^\s*:\s*/,''); if(!str){ prevEnd=ix+it.width; continue; } }
+              start=ix+(it.str.length-str.length)*(it.width/Math.max(it.str.length,1));
+              size=SZ(it);
+              const style=(content.styles&&content.styles[it.fontName])||{};
+              bold = size>labelSize*1.2 || /bold|black|heavy/i.test((it.fontName||'')+' '+(style.fontFamily||''));
+            }
+            text+=str.trim(); end=ix+it.width; prevEnd=end;
+          }
+        }
+        if(start===null){ infos.push(null); continue; }
+        const info={value:{x:start,y,width:end-start,size,bold,text}, barcode:null, human:null};
+        // Mã vạch: chuỗi dạng *XXXX* (font Code 39)
+        const bc=items.find(i=>/^\*[0-9A-Z.\-$\/+% ]+\*$/.test(i.str.trim()));
+        if(bc) info.barcode={x:X(bc),y:Y(bc),size:SZ(bc),len:bc.str.trim().length};
+        // Dòng chữ LP dưới mã vạch: trùng với giá trị LP cũ nhưng nằm ở vị trí khác
+        const hu=items.find(i=>i.str.trim()===text && Math.abs(Y(i)-y)>50);
+        if(hu) info.human={x:X(hu),y:Y(hu),size:SZ(hu),width:hu.width};
+        infos.push(info);
+      }
+      await lpPdf.destroy();
+      return infos;
+    }
+    function drawLp(page, info, newLp, fonts, notes) {
+      const white=PDFLib.rgb(1,1,1), black=PDFLib.rgb(0,0,0);
+      const pageW=page.getSize().width;
+      // 1) Giá trị LP (chữ lớn): che chữ cũ, ghi lại cùng cỡ chữ + kiểu chữ + vị trí
+      const v=info.value, vFont=v.bold?fonts.bold:fonts.regular;
+      let size=v.size; const maxW=Math.max(40,pageW*0.70-v.x);
+      while(size>8 && vFont.widthOfTextAtSize(newLp,size)>maxW) size-=0.5;
+      const coverW=Math.max(v.width, vFont.widthOfTextAtSize(newLp,size));
+      page.drawRectangle({x:v.x-1,y:v.y-v.size*0.25,width:coverW+3,height:v.size*1.1,color:white});
+      page.drawText(newLp,{x:v.x,y:v.y,size,font:vFont,color:black});
+      // 2) Mã vạch Code 39
+      if(info.barcode){
+        const b=info.barcode, advance0=0.72*b.size, oldW=b.len*advance0;
+        const cx=b.x+oldW/2, count=newLp.length+2;
+        const scale=Math.min(1,(pageW*0.8)/(count*advance0));
+        const adv=advance0*scale, nw=0.045*b.size*scale, ww=0.135*b.size*scale;
+        const bottom=b.y-0.2*b.size, h=1.0*b.size, newW=count*adv, cover=Math.max(oldW,newW);
+        page.drawRectangle({x:cx-cover/2-1,y:bottom-0.5,width:cover+2,height:h+1,color:white});
+        const x0=cx-newW/2;
+        [...('*'+newLp+'*')].forEach((ch,i)=>{
+          let x=x0+i*adv;
+          [...CODE39[ch]].forEach((e,k)=>{ const w=e==='w'?ww:nw; if(k%2===0) page.drawRectangle({x,y:bottom,width:w,height:h,color:black}); x+=w; });
+        });
+      } else notes.push('không thấy mã vạch LP (chưa sửa)');
+      // 3) Dòng chữ LP dưới mã vạch (Courier, căn giữa như cũ)
+      if(info.human){
+        const t=info.human, cx=t.x+t.width/2, newW=fonts.courier.widthOfTextAtSize(newLp,t.size), cover=Math.max(t.width,newW);
+        page.drawRectangle({x:cx-cover/2-1,y:t.y-t.size*0.25,width:cover+2,height:t.size*1.05,color:white});
+        page.drawText(newLp,{x:cx-newW/2,y:t.y,size:t.size,font:fonts.courier,color:black});
+      } else notes.push('không thấy dòng chữ LP dưới mã vạch (chưa sửa)');
+    }
+    // LP-CORE-END
+    // FIELD-CORE-START
+    // Nhãn của các trường văn bản thường (đã bỏ khoảng trắng + chuẩn hóa NFC để chịu được việc PDF tách chữ có dấu thành nhiều mục)
+    const FIELD_LABELS={
+      mfg:/^(ngàysảnxuất|productiondate|mfg\.?date|manufacturingdate)[:：]/i,
+      supLot:/^(sốlônhàcungcấp|supplierlot(number|no\.?)?)[:：]/i
+    };
+    // Với mỗi trang, tìm giá trị nằm sau dấu ":" của từng nhãn: vị trí, cỡ chữ, chiều rộng.
+    async function getFieldRegions(pdfBytes, pageCount, labelRes) {
+      if (!window.pdfjsLib) return Array(pageCount).fill({});
+      const fPdf=await pdfjsLib.getDocument({data:pdfBytes.slice(0)}).promise;
+      const pages=[];
+      for(let index=1;index<=pageCount;index++) {
+        const content=await (await fPdf.getPage(index)).getTextContent();
+        const items=content.items.filter(i=>i.str && i.str.trim()!=='' && i.transform);
+        const X=i=>i.transform[4], Y=i=>i.transform[5], SZ=i=>Math.abs(i.transform[3])||i.height||10;
+        const sorted=[...items].sort((a,b)=>Y(b)-Y(a)||X(a)-X(b));
+        const lines=[];
+        for(const it of sorted){ const last=lines[lines.length-1]; if(last && Math.abs(Y(last[0])-Y(it))<3) last.push(it); else lines.push([it]); }
+        lines.forEach(l=>l.sort((a,b)=>X(a)-X(b)));
+        const res={};
+        for(const [key,re] of Object.entries(labelRes)){
+          res[key]=null;
+          for(const line of lines){
+            let str=''; const ends=[];
+            for(const it of line){ str+=it.str.normalize('NFC').replace(/\s+/g,''); ends.push(str.length); }
+            const m=str.match(re); if(!m) continue;
+            const colonEnd=m[0].length;
+            const k=ends.findIndex(e=>e>=colonEnd); if(k<0) continue;
+            const labelSize=SZ(line[0]);
+            let start=null, end=null, size=labelSize, text='', prevEnd=X(line[k])+line[k].width;
+            // Phần giá trị nằm chung mục với dấu ":" (ví dụ "t: 31/03/26")
+            if(ends[k]>colonEnd){
+              const it=line[k], L=it.str.normalize('NFC').replace(/\s+/g,'').length||1, used=colonEnd-(k?ends[k-1]:0);
+              start=X(it)+it.width*(used/L); end=X(it)+it.width; size=SZ(it); text=it.str.replace(/^[^:：]*[:：]\s*/,'');
+            }
+            for(let j=k+1;j<line.length;j++){
+              const it=line[j], ix=X(it);
+              if(ix-prevEnd>labelSize*3) break;                  // sang cột khác
+              if(start!==null && ix<prevEnd-1) break;            // chữ đè lên nhau (file đã sửa trước đó): chỉ lấy lớp đầu
+              if(start===null){ start=ix; size=SZ(it); }
+              text+=it.str; end=ix+it.width; prevEnd=end;
+            }
+            if(start!==null){ res[key]={x:start,y:Y(line[0]),width:end-start,size,text:text.trim()}; break; }
+          }
+        }
+        pages.push(res);
+      }
+      await fPdf.destroy();
+      return pages;
+    }
+    // Che giá trị cũ và ghi giá trị mới đúng vị trí / cỡ chữ cũ (tự thu nhỏ nếu quá dài để không đè hình cảnh báo).
+    function drawField(page, region, newText, font) {
+      const pageW=page.getSize().width; let size=region.size; const maxW=Math.max(40,pageW*0.68-region.x);
+      while(size>6 && font.widthOfTextAtSize(newText,size)>maxW) size-=0.5;
+      const coverW=Math.max(region.width, font.widthOfTextAtSize(newText,size));
+      page.drawRectangle({x:region.x-1,y:region.y-region.size*0.25,width:coverW+3,height:region.size*1.1,color:PDFLib.rgb(1,1,1)});
+      page.drawText(newText,{x:region.x,y:region.y,size,font,color:PDFLib.rgb(0,0,0)});
+    }
+    // FIELD-CORE-END
     button.addEventListener('click', async()=>{
       try {
         if(!window.PDFLib) throw new Error('Không tải được thư viện xử lý PDF. Hãy kiểm tra kết nối mạng và thử lại.');
         button.disabled=true; button.textContent='Đang tạo PDF…'; show('Đang thay số trên từng trang tem…','ok');
         const bytes=await selectedFile.arrayBuffer(); const pdf=await PDFLib.PDFDocument.load(bytes); const font=await pdf.embedFont(PDFLib.StandardFonts.Helvetica); const lotFont=await pdf.embedFont(PDFLib.StandardFonts.HelveticaBold);
-        const newLot=lotNumber.value.trim(); const newExpiry=formatExpiry(expiryDate.value); const newKg=Number(weight.value).toLocaleString('en-US',{minimumFractionDigits:3,maximumFractionDigits:3}).replaceAll(',','.'); const newCartons=String(Math.trunc(Number(cartons.value)));
-        const packageUnits=await getPackageUnits(bytes,pdf.getPageCount());
-        if(packageUnits.some(unit=>!unit)) throw new Error('Không đọc được mã đơn vị trên tem. Vui lòng dùng đúng mẫu tem Oracle BI Publisher.');
+        const newLot=lotNumber.value.trim(); const newExpiry=formatExpiry(expiryDate.value); const newKg=fmtKg(weight.value); const newCartons=String(Math.trunc(Number(cartons.value)));
+        const packageUnits=keepCartons.checked?[]:await getPackageUnits(bytes,pdf.getPageCount());
+        const newLp=lpNumber.value.trim().toUpperCase(); const lpNotes=[];
+        if(!keepLp.checked && !LP_VALID.test(newLp)) throw new Error('LP chỉ được gồm chữ cái A-Z, số 0-9 và các ký tự - . $ / + % (do mã vạch Code 39).');
+        const lpInfos=keepLp.checked ? [] : await getLpInfo(bytes,pdf.getPageCount());
+        if(!keepLp.checked && lpInfos.some(r=>!r)) throw new Error('Không tìm thấy giá trị LP (License plate) trên tem. Hãy dùng đúng mẫu tem Oracle BI Publisher.');
+        const newMfg=formatExpiry(mfgDate.value), newSupLot=supLotNumber.value.trim();
+        const fieldSpecs={}; if(!keepMfg.checked) fieldSpecs.mfg=FIELD_LABELS.mfg; if(!keepSupLot.checked) fieldSpecs.supLot=FIELD_LABELS.supLot;
+        const fieldRegions=Object.keys(fieldSpecs).length ? await getFieldRegions(bytes,pdf.getPageCount(),fieldSpecs) : [];
+        for(const r of fieldRegions){ if(!keepMfg.checked && !r.mfg) throw new Error('Không tìm thấy ngày sản xuất trên tem. Hãy dùng đúng mẫu tem Oracle BI Publisher.'); if(!keepSupLot.checked && !r.supLot) throw new Error('Không tìm thấy số lô nhà cung cấp trên tem. Hãy dùng đúng mẫu tem Oracle BI Publisher.'); }
+        const lpFonts={regular:font,bold:lotFont,courier:keepLp.checked?null:await pdf.embedFont(PDFLib.StandardFonts.Courier)};
+        if(!keepCartons.checked && packageUnits.some(unit=>!unit)) throw new Error('Không đọc được mã đơn vị trên tem. Vui lòng dùng đúng mẫu tem Oracle BI Publisher.');
         for(const [pageIndex,page] of pdf.getPages().entries()) {
           const {height}=page.getSize();
           // Coordinates validated for Oracle BI Publisher A5 label shown in the supplied sample.
           if (!keepLot.checked) { page.drawRectangle({x:50,y:height-204,width:190,height:24,color:PDFLib.rgb(1,1,1)}); page.drawText(newLot,{x:50.43,y:393.18,size:20,font:lotFont,color:PDFLib.rgb(0,0,0)}); }
           // Ngày hết hạn nằm ngay dưới ngày sản xuất trên mẫu tem Oracle BI Publisher.
           if (!keepExpiry.checked) { page.drawRectangle({x:96,y:height-149,width:65,height:18,color:PDFLib.rgb(1,1,1)}); page.drawText(newExpiry,{x:99.873,y:height-141.8,size:10,font,color:PDFLib.rgb(0,0,0)}); }
-          page.drawRectangle({x:94,y:height-225,width:62,height:13,color:PDFLib.rgb(1,1,1)});
-          page.drawText(` ${newKg} KG`,{x:94.404,y:373.61,size:10,font,color:PDFLib.rgb(0,0,0)});
+          // LP: che giá trị cũ, ghi giá trị mới đúng vị trí và cỡ chữ đã đọc từ PDF
+          if (!keepMfg.checked) drawField(page,fieldRegions[pageIndex].mfg,newMfg,font);
+          if (!keepSupLot.checked) drawField(page,fieldRegions[pageIndex].supLot,newSupLot,font);
+          if (!keepLp.checked) drawLp(page,lpInfos[pageIndex],newLp,lpFonts,lpNotes);
+          if (!keepWeight.checked) {
+            page.drawRectangle({x:94,y:height-225,width:62,height:13,color:PDFLib.rgb(1,1,1)});
+            page.drawText(` ${newKg} KG`,{x:94.404,y:373.61,size:10,font,color:PDFLib.rgb(0,0,0)});
+          }
           // Che toàn bộ phần số cũ + mã đơn vị, rồi ghi lại. Điều này tránh sót số cũ như 15 → 1.
-          const packageUnit=packageUnits[pageIndex];
-          page.drawRectangle({x:68,y:height-244,width:105,height:13,color:PDFLib.rgb(1,1,1)});
-          page.drawText(`${newCartons} ${packageUnit}`,{x:68.764,y:355.211,size:10,font,color:PDFLib.rgb(0,0,0)});
+          if (!keepCartons.checked) {
+            const packageUnit=packageUnits[pageIndex];
+            page.drawRectangle({x:68,y:height-244,width:105,height:13,color:PDFLib.rgb(1,1,1)});
+            page.drawText(`${newCartons} ${packageUnit}`,{x:68.764,y:355.211,size:10,font,color:PDFLib.rgb(0,0,0)});
+          }
         }
         const out=await pdf.save(); const blob=new Blob([out],{type:'application/pdf'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=selectedFile.name.replace(/\.pdf$/i,'')+'_edited.pdf'; a.click(); URL.revokeObjectURL(url);
-        show(`Đã tạo ${pdf.getPageCount()} trang tem: ${keepLot.checked?'giữ nguyên lô':`lô ${newLot}`}, ${keepExpiry.checked?'giữ nguyên ngày hết hạn':`hết hạn ${newExpiry}`}, ${newCartons} thùng và ${newKg} KG. Đơn vị bao bì được giữ nguyên.`,'ok');
+        show(`Đã tạo ${pdf.getPageCount()} trang tem: ${keepMfg.checked?'':`NSX ${newMfg}, `}${keepSupLot.checked?'':`lô NCC ${newSupLot}, `}${keepLot.checked?'giữ nguyên lô':`lô ${newLot}`}, ${keepExpiry.checked?'giữ nguyên ngày hết hạn':`hết hạn ${newExpiry}`}, ${keepLp.checked?'giữ nguyên LP':`LP ${newLp}`}, ${keepCartons.checked?'giữ nguyên số thùng':newCartons+' thùng'} và ${keepWeight.checked?'giữ nguyên trọng lượng':newKg+' KG'}.${lpNotes.length?' ⚠ '+[...new Set(lpNotes)].join('; ')+'.':''} Đơn vị bao bì được giữ nguyên.`,'ok');
       } catch(err) { console.error(err); show(err.message||'Không thể xử lý file này. Hãy thử lại với đúng mẫu tem.','err'); }
       finally { button.textContent='Tải PDF đã chỉnh'; refresh(); }
     });
